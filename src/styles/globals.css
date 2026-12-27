@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #0A2A6B;
+  --blue: #0A5BDD;
+  --orange: #FFA31A;
+  --yellow: #FFC83D;
+  --yellow-light: #FFF3C4;
+  --green: #1DAA5C;
+  --green-light: #DDF5E7;
+  --red: #D93036;
+  --red-light: #FDE4E4;
+  --red-dark: #A50E15;
+  --amber: #F5A400;
+  --amber-light: #FFF1CC;
+  --sidebar: #052562;
+  --bg-start: #EAF2FB;
+  --bg-end: #F7FAFF;
+  --card: #FFFFFF;
+  --border: #BFD3F2;
+  --text-navy: #0A2A6B;
+  --text: #1A1F25;
+  --helper: #5B6B8C;
+  --chip: #E3EEFC;
+
+  --radius-card: 16px;
+  --radius-input: 14px;
+  --radius-sheet: 24px;
+  --shadow-soft: 0 4px 16px rgba(10, 42, 107, 0.08);
+}
+
+/* Tailwind v4 theme tokens -> generates classes like text-navy, bg-orange, font-poppins, rounded-card, shadow-soft, min-h-touch */
+@theme inline {
+  --color-navy: var(--navy);
+  --color-blue: var(--blue);
+  --color-orange: var(--orange);
+  --color-yellow: var(--yellow);
+  --color-yellow-light: var(--yellow-light);
+  --color-green: var(--green);
+  --color-green-light: var(--green-light);
+  --color-red: var(--red);
+  --color-red-light: var(--red-light);
+  --color-red-dark: var(--red-dark);
+  --color-amber: var(--amber);
+  --color-amber-light: var(--amber-light);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-text-navy: var(--text-navy);
+  --color-text-main: var(--text);
+  --color-helper: var(--helper);
+  --color-chip: var(--chip);
+
+  --font-poppins: var(--font-poppins);
+  --font-devanagari: var(--font-devanagari);
+
+  --radius-card: var(--radius-card);
+  --radius-input: var(--radius-input);
+  --radius-sheet: var(--radius-sheet);
+  --shadow-soft: var(--shadow-soft);
+  --spacing-touch: 48px;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(160deg, var(--bg-start) 0%, var(--bg-end) 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+html[lang="hi"] body {
+  font-family: var(--font-devanagari), system-ui, sans-serif;
+  line-height: 1.95;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
