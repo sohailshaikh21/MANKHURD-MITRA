@@ -6,7 +6,9 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useTransition,
 } from "react";
+import { useRouter } from "next/navigation";
 import { isLang, LANG_COOKIE, t as translate, type Lang } from "@/lib/i18n";
 
 type LanguageContextValue = {
@@ -25,21 +27,33 @@ export function LanguageProvider({
   children: React.ReactNode;
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
 
-  const applyLang = useCallback((next: Lang) => {
-    setLangState(next);
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = next;
-      document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
-      try {
-        window.localStorage.setItem(LANG_COOKIE, next);
-      } catch {}
-    }
-  }, []);
+  const applyLang = useCallback(
+    (next: Lang) => {
+      setLangState(next);
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = next;
+        document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+        try {
+          window.localStorage.setItem(LANG_COOKIE, next);
+        } catch {}
+      }
+      startTransition(() => {
+        router.refresh();
+      });
+    },
+    [router]
+  );
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const hasCookie = document.cookie.split("; ").some((c) => c.startsWith(`${LANG_COOKIE}=`));
+
+    const hasCookie = document.cookie
+      .split("; ")
+      .some((c) => c.startsWith(`${LANG_COOKIE}=`));
+
     if (!hasCookie) {
       try {
         const saved = window.localStorage.getItem(LANG_COOKIE);
@@ -49,6 +63,7 @@ export function LanguageProvider({
         }
       } catch {}
     }
+
     document.documentElement.lang = lang;
   }, [lang, applyLang]);
 
@@ -58,12 +73,18 @@ export function LanguageProvider({
     t: (key, vars) => translate(lang, key, vars),
   };
 
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+  return (
+    <LanguageContext.Provider value={value}>
+      {children}
+    </LanguageContext.Provider>
+  );
 }
 
 export function useLanguage(): LanguageContextValue {
   const ctx = useContext(LanguageContext);
-  if (!ctx) throw new Error("useLanguage must be used inside LanguageProvider");
+  if (!ctx) {
+    throw new Error("useLanguage must be used inside LanguageProvider");
+  }
   return ctx;
 }
 
