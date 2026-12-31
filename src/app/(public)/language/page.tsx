@@ -24,10 +24,10 @@ export default function LanguagePage() {
       <div className="space-y-6">
         {/* Only bilingual screen: Hindi title above + (Select Language) below */}
         <div className="text-center">
-          <h1 className="font-devanagari text-[32px] font-bold leading-tight text-navy">
+          <h1 className="font-devanagari text-[32px] font-bold leading-[1.3] text-navy">
             {translate("hi", "lang.title")}
           </h1>
-          <p className="mt-1.5 font-poppins text-[20px] font-semibold text-navy">
+          <p className="mt-1 font-poppins text-[19px] font-semibold text-navy">
             ({translate("en", "lang.title")})
           </p>
         </div>
@@ -46,7 +46,7 @@ export default function LanguagePage() {
                   code === "hi" ? "font-devanagari" : "font-poppins"
                 } ${
                   active
-                    ? "border-[2.5px] border-yellow bg-navy text-white shadow-[0_6px_18px_rgba(10,42,107,0.24)] ring-1 ring-orange/40"
+                    ? "border-2 border-orange bg-navy text-white shadow-[0_6px_18px_rgba(10,42,107,0.24)] ring-1 ring-yellow/60"
                     : "border-[1.5px] border-navy/65 bg-white text-navy shadow-[0_2px_10px_rgba(10,42,107,0.06)] hover:border-blue"
                 }`}
               >

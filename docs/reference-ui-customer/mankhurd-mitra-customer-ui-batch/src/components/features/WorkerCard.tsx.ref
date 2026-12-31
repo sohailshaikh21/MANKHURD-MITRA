@@ -1,0 +1,41 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { BriefcaseBusiness, MapPin, Star, Wrench, ShieldCheck, MessageCircle, Phone } from "lucide-react";
+import { useT } from "@/components/layout/LanguageProvider";
+import type { Worker } from "./mock-customer-data";
+
+export default function WorkerCard({ worker, compact=false, onCall, onWhatsApp }: {
+  worker: Worker; compact?: boolean; onCall?: () => void; onWhatsApp?: () => void;
+}) {
+  const { t } = useT();
+  const localityKey = `locality.${worker.locality}`;
+  const categoryKey = `category.${worker.category}`;
+  return <article className="rounded-card border border-border bg-card p-3 shadow-soft min-w-0">
+    <Link href={`/w/${worker.id}`} className="block">
+      <div className="flex items-center gap-2 text-xs font-medium text-green">
+        <span className={`h-2 w-2 rounded-full ${worker.available ? "bg-green" : "bg-helper"}`} />
+        {worker.available ? t("common.availableNow") : t("common.availableToday")}
+      </div>
+      <div className="mt-2 flex gap-3">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-chip">
+          {worker.photo ? <Image src={worker.photo} alt="" fill sizes="64px" className="object-cover" /> : <div className="grid h-full place-items-center text-helper"><span className="text-2xl">●</span></div>}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold text-navy">{worker.name}</h3>
+          <p className="mt-1 flex items-center gap-1 text-sm text-main"><Wrench size={14}/>{t(categoryKey)}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-helper"><MapPin size={13}/>{t(localityKey)}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-helper">
+        <span className="flex items-center gap-1"><BriefcaseBusiness size={13}/>{t("common.yearsExp",{n:worker.years})}</span>
+        <span className="flex items-center gap-1"><Star size={13} className="fill-amber text-amber"/>{worker.ratingCount < 3 ? t("common.newWorker") : `${worker.rating.toFixed(1)} (${worker.ratingCount})`}</span>
+        {worker.verified && <span className="flex items-center gap-1 rounded-full bg-green-light px-2 py-1 text-green"><ShieldCheck size={13}/>{t("common.verified")}</span>}
+      </div>
+    </Link>
+    {!compact && <div className="mt-3 grid grid-cols-2 gap-2">
+      <button onClick={onCall} className="min-h-touch rounded-full bg-green px-3 text-sm font-semibold text-white"><Phone size={14} className="mr-1 inline"/>{t("common.call")}</button>
+      <button onClick={onWhatsApp} className="min-h-touch rounded-full bg-green px-2 text-sm font-semibold text-white"><MessageCircle size={14} className="mr-1 inline"/>{t("common.whatsapp")}</button>
+    </div>}
+  </article>;
+}

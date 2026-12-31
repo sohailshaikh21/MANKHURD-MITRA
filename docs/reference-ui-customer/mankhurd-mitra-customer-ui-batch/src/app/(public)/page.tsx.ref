@@ -1,0 +1,20 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Search } from "lucide-react";
+import CustomerShell from "@/components/layout/CustomerShell";
+import { useT } from "@/components/layout/LanguageProvider";
+import CategoryTile from "@/components/features/CategoryTile";
+import WorkerCard from "@/components/features/WorkerCard";
+import LocalityPicker from "@/components/features/LocalityPicker";
+import { categories,mockWorkers } from "@/components/features/mock-customer-data";
+export default function CustomerHome() {
+ const {t}=useT();const [locality,setLocality]=useState("all-mankhurd");
+ const workers=mockWorkers.filter(w=>w.available).slice(0,6);
+ return <CustomerShell><main className="mx-auto w-full max-w-6xl px-4 py-6 md:py-10">
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-helper">{t("home.hello")}</p><h1 className="text-2xl font-semibold text-navy md:text-3xl">{t("home.availableToday")}</h1></div><LocalityPicker value={locality} onChange={setLocality}/></div>
+  <Link href="/search" className="mt-6 flex min-h-14 items-center gap-3 rounded-card border border-border bg-card px-4 text-helper shadow-soft"><Search size={20}/>{t("home.search")}</Link>
+  <section className="mt-7"><div className="grid grid-cols-5 gap-2 md:gap-4">{categories.slice(0,10).map((c,i)=><CategoryTile key={c} slug={c} index={i}/>)}</div></section>
+  <section className="mt-8"><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold text-navy">{t("home.availableToday")}</h2><Link href="/search" className="text-sm font-semibold text-blue">{t("common.seeAll")}</Link></div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{workers.map(w=><WorkerCard key={w.id} worker={w} compact/>)}</div>{workers.length===0&&<p className="rounded-card bg-card p-5 text-helper">{t("home.empty")}</p>}</section>
+ </main><footer className="mt-10 hidden bg-navy px-8 py-6 text-white md:block"><div className="mx-auto flex max-w-6xl items-center justify-between"><div><b>Mankhurd Mitra</b><p className="text-sm opacity-80">Kaam bhi, bharosa bhi</p></div><div className="flex gap-5 text-sm"><Link href="/account">{t("account.help")}</Link><Link href="/account">{t("legal.privacy")}</Link><Link href="/account">{t("legal.terms")}</Link></div></div></footer></CustomerShell>;
+}

@@ -1,0 +1,51 @@
+export type Worker = {
+  id: string;
+  name: string;
+  category: string;
+  locality: string;
+  years: number;
+  rating: number;
+  ratingCount: number;
+  available: boolean;
+  verified: boolean;
+  photo?: string;
+  about: string;
+};
+
+export const launchLocalities = [
+  "mankhurd-west", "mankhurd-east", "mandala", "lallubhai-compound",
+  "shivaji-nagar", "govandi", "baiganwadi", "cheeta-camp",
+] as const;
+
+export type LaunchLocality = typeof launchLocalities[number];
+
+export const categories = [
+  "plumber", "electrician", "welder", "carpenter", "painter",
+  "mason", "ac-repair", "house-helper", "labour", "shifting", "other",
+] as const;
+
+export const mockWorkers: Worker[] = [
+  { id:"ramesh", name:"Ramesh Shaikh", category:"plumber", locality:"mankhurd-east", years:8, rating:4.8, ratingCount:23, available:true, verified:true, photo:"/images/ramesh-shaikh.jpg", about:"Experienced in home plumbing, leak repair and fitting work." },
+  { id:"sunita", name:"Sunita Devi", category:"house-helper", locality:"mankhurd-west", years:5, rating:4.7, ratingCount:95, available:true, verified:true, about:"Reliable home help for daily cleaning and household tasks." },
+  { id:"amit", name:"Amit Kumar", category:"electrician", locality:"mandala", years:6, rating:4.6, ratingCount:18, available:true, verified:true, about:"Handles wiring, fans, lights and common electrical repairs." },
+  { id:"imran", name:"Imran Khan", category:"welder", locality:"lallubhai-compound", years:7, rating:4.9, ratingCount:11, available:true, verified:true, about:"Gate, grill and custom metal welding work." },
+  { id:"rajesh", name:"Rajesh Yadav", category:"carpenter", locality:"shivaji-nagar", years:4, rating:4.5, ratingCount:8, available:false, verified:true, about:"Furniture repair, doors and fitting work." },
+  { id:"deepak", name:"Deepak Patil", category:"painter", locality:"govandi", years:9, rating:4.8, ratingCount:31, available:true, verified:true, about:"Interior and exterior painting with finishing." },
+  { id:"salim", name:"Salim Ansari", category:"mason", locality:"baiganwadi", years:3, rating:0, ratingCount:1, available:true, verified:false, about:"Small masonry and tile repair jobs." },
+  { id:"vijay", name:"Vijay More", category:"ac-repair", locality:"cheeta-camp", years:5, rating:4.4, ratingCount:6, available:false, verified:true, about:"AC servicing, installation and troubleshooting." },
+  { id:"farhan", name:"Farhan Shaikh", category:"labour", locality:"mankhurd-east", years:2, rating:0, ratingCount:0, available:true, verified:false, about:"General helper for loading and site work." },
+  { id:"mahesh", name:"Mahesh Jadhav", category:"shifting", locality:"mandala", years:4, rating:4.6, ratingCount:9, available:true, verified:true, about:"House shifting and careful packing assistance." },
+  { id:"arif", name:"Arif Sheikh", category:"plumber", locality:"govandi", years:10, rating:4.7, ratingCount:17, available:false, verified:true, about:"Pipe fitting, bathroom repair and leak detection." },
+  { id:"suresh", name:"Suresh Naik", category:"electrician", locality:"baiganwadi", years:1, rating:0, ratingCount:2, available:true, verified:false, about:"Basic electrical fitting and repair support." },
+];
+
+export type ActivityItem = {
+  workerId: string;
+  contactedAt: string;
+  ratedAt?: string;
+};
+export const mockActivity: ActivityItem[] = [
+  { workerId:"ramesh", contactedAt:"2026-12-30T10:30:00+05:30" },
+  { workerId:"sunita", contactedAt:"2026-12-28T16:15:00+05:30", ratedAt:"2026-12-29T09:00:00+05:30" },
+  { workerId:"amit", contactedAt:"2026-12-25T12:00:00+05:30" },
+];

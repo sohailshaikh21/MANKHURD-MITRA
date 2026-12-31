@@ -1,0 +1,8 @@
+"use client";
+import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { useT } from "@/components/layout/LanguageProvider";
+export default function LoginGate({open,onClose,onSend}:{open:boolean;onClose:()=>void;onSend:(phone:string)=>void}) {
+ const {t}=useT();const [phone,setPhone]=useState("");const [error,setError]=useState(false);if(!open)return null;
+ return <div className="fixed inset-0 z-[70] bg-navy/55"><section role="dialog" aria-modal="true" className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-card p-6 md:inset-auto md:left-1/2 md:top-1/2 md:w-[440px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-card"><div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-green-light text-green"><ShieldCheck size={26}/></div><h2 className="mt-4 text-center text-xl font-semibold text-navy">{t("gate.title")}</h2><label className="mt-5 block text-sm text-helper">{t("gate.phone")}</label><div className="mt-1 flex overflow-hidden rounded-input border border-border"><span className="grid place-items-center border-r border-border px-3 text-navy">+91</span><input inputMode="numeric" maxLength={10} value={phone} onChange={e=>{setPhone(e.target.value.replace(/\D/g,""));setError(false)}} className="min-h-touch min-w-0 flex-1 px-3 outline-blue"/></div>{error&&<p className="mt-2 text-sm text-red">{t("gate.phone")}</p>}<button onClick={()=>phone.length===10?onSend(phone):setError(true)} className="mt-5 min-h-touch w-full rounded-full bg-orange font-semibold text-navy">{t("login.send")}</button><button onClick={onClose} className="mt-3 min-h-touch w-full text-sm font-medium text-navy">{t("common.close")}</button></section></div>;
+}

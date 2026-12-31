@@ -1,0 +1,11 @@
+"use client";
+import Link from "next/link";
+import { Wrench, Zap, Hammer, Paintbrush, BrickWall, Wind, House, HardHat, Truck, Package, MoreHorizontal } from "lucide-react";
+import { useT } from "@/components/layout/LanguageProvider";
+const icons = [Wrench, Zap, Hammer, Hammer, Paintbrush, BrickWall, Wind, House, HardHat, Truck, MoreHorizontal];
+export default function CategoryTile({slug,index}:{slug:string;index:number}) {
+ const {t}=useT(); const Icon=icons[index] ?? MoreHorizontal;
+ return <Link href={`/c/${slug}`} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-card border border-border bg-card p-3 text-center shadow-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue">
+  <Icon size={25} strokeWidth={2} className="text-blue"/><span className="line-clamp-2 text-sm font-semibold text-navy">{t(`category.${slug}`)}</span>
+ </Link>;
+}

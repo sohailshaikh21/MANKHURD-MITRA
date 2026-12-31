@@ -1,0 +1,6 @@
+"use client";
+import { useT } from "@/components/layout/LanguageProvider";
+export default function ConfirmDialog({open,title,description,onCancel,onConfirm,danger=false}:{open:boolean;title:string;description:string;onCancel:()=>void;onConfirm:()=>void;danger?:boolean}) {
+ const {t}=useT();if(!open)return null;
+ return <div className="fixed inset-0 z-[60] grid place-items-center bg-navy/45 p-4"><section role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-card bg-card p-6 shadow-soft"><h2 className="text-xl font-semibold text-navy">{title}</h2><p className="mt-2 text-sm leading-6 text-main">{description}</p><div className="mt-6 flex justify-end gap-3"><button onClick={onCancel} className="min-h-touch rounded-full border border-border px-5 text-navy">{t("common.cancel")}</button><button onClick={onConfirm} className={`min-h-touch rounded-full px-6 font-semibold text-white ${danger?"bg-red":"bg-navy"}`}>{t("common.confirm")}</button></div></section></div>;
+}

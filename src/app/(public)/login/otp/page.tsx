@@ -219,7 +219,7 @@ export default function OtpPage() {
           type="submit"
           fullWidth
           disabled={submitting || !phone}
-          className="h-[56px] text-[19px] font-bold"
+          className="h-[52px] text-[18px] font-bold md:h-[54px]"
         >
           {submitting ? t("common.loading") : t("otp.verify")}
         </Button>

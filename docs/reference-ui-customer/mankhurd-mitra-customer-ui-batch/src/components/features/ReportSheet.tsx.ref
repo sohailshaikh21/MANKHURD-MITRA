@@ -1,0 +1,12 @@
+"use client";
+import { useState } from "react";
+import { useT } from "@/components/layout/LanguageProvider";
+export default function ReportSheet({open,onClose,onSubmit}:{open:boolean;onClose:()=>void;onSubmit:(reason:string,note:string)=>void}) {
+ const {t}=useT();const [reason,setReason]=useState("unfair");const [note,setNote]=useState("");if(!open)return null;
+ const reasons=[["unfair","review.reasonUnfair"],["fake","review.reasonFake"],["abusive","review.reasonAbusive"],["other","review.reasonOther"]];
+ return <div className="fixed inset-0 z-50 bg-navy/40" onClick={onClose}><section role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()} className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-card p-5 md:inset-auto md:left-1/2 md:top-1/2 md:w-[440px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-card"><h2 className="text-xl font-semibold text-navy">{t("review.report")}</h2>
+ {reasons.map(([v,k])=><label key={v} className="mt-3 flex min-h-10 items-center gap-3 text-main"><input type="radio" name="report-reason" checked={reason===v} onChange={()=>setReason(v)} className="accent-blue"/>{t(k)}</label>)}
+ <textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={300} placeholder={t("review.reportNote")} className="mt-4 min-h-24 w-full rounded-input border border-border bg-card p-3 text-main outline-blue"/>
+ <div className="mt-4 flex justify-end gap-3"><button onClick={onClose} className="min-h-touch px-4 text-navy">{t("common.cancel")}</button><button onClick={()=>onSubmit(reason,note)} className="min-h-touch rounded-full bg-orange px-6 font-semibold text-navy">{t("common.submit")}</button></div>
+ </section></div>;
+}

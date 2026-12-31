@@ -67,6 +67,7 @@ export default function LoginPage() {
           autoComplete="tel-national"
           maxLength={10}
           placeholder={t("login.placeholder")}
+          containerClassName={error ? "" : "border-navy/80"}
           value={phone}
           onChange={(e) => {
             setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
@@ -79,19 +80,19 @@ export default function LoginPage() {
           type="submit"
           fullWidth
           disabled={sending}
-          className="h-[56px] text-[19px] font-bold"
+          className="h-[52px] text-[18px] font-bold md:h-[54px]"
         >
           {sending ? t("common.loading") : t("login.send")}
         </Button>
 
-        <p className="px-2 text-center text-[14px] leading-relaxed text-navy/90">
+        <p className="mx-auto max-w-[300px] text-center text-[13px] leading-relaxed text-navy/90 sm:text-[14px]">
           {termsParts.map((part, idx) => {
             if (part === TERMS_TOKEN) {
               return (
                 <Link
                   key={`terms-${idx}`}
                   href="/terms"
-                  className="font-medium text-blue underline underline-offset-2"
+                  className="whitespace-nowrap font-medium text-blue underline underline-offset-2"
                 >
                   {t("legal.terms")}
                 </Link>
@@ -102,7 +103,7 @@ export default function LoginPage() {
                 <Link
                   key={`privacy-${idx}`}
                   href="/privacy"
-                  className="font-medium text-blue underline underline-offset-2"
+                  className="whitespace-nowrap font-medium text-blue underline underline-offset-2"
                 >
                   {t("legal.privacy")}
                 </Link>

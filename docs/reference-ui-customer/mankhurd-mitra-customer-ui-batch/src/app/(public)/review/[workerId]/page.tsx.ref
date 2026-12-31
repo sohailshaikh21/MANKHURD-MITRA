@@ -1,0 +1,14 @@
+"use client";
+import Image from "next/image";
+import { useState } from "react";
+import { useParams,useRouter } from "next/navigation";
+import { Star } from "lucide-react";
+import CustomerShell from "@/components/layout/CustomerShell";
+import { useT } from "@/components/layout/LanguageProvider";
+import { mockWorkers } from "@/components/features/mock-customer-data";
+import ReportSheet from "@/components/features/ReportSheet";
+export default function ReviewPage() {
+ const {t}=useT();const {workerId}=useParams<{workerId:string}>();const router=useRouter();const worker=mockWorkers.find(w=>w.id===workerId);const [stars,setStars]=useState(0);const [tags,setTags]=useState<string[]>([]);const [comment,setComment]=useState("");const [error,setError]=useState(false);const [report,setReport]=useState(false);
+ const tagKeys=["review.tag1","review.tag2","review.tag3"];
+ return <CustomerShell><main className="mx-auto max-w-lg px-4 py-8"><section className="rounded-card border border-border bg-card p-5 shadow-soft"><div className="flex items-center gap-3">{worker?.photo&&<div className="relative h-14 w-14 overflow-hidden rounded-full"><Image src={worker.photo} alt="" fill sizes="56px" className="object-cover"/></div>}<div><h1 className="text-xl font-semibold text-navy">{t("review.title")}</h1><p className="text-sm text-helper">{worker?.name??""}</p></div></div><div className="mt-6 flex justify-center gap-2">{Array.from({length:5},(_,i)=><button key={i} onClick={()=>{setStars(i+1);setError(false)}} aria-label={`${i+1}`}><Star size={34} className={i<stars?"fill-amber text-amber":"text-border"}/></button>)}</div>{error&&<p className="mt-2 text-center text-sm text-red">{t("review.chooseStars")}</p>}<div className="mt-5 flex flex-wrap justify-center gap-2">{tagKeys.map(k=><button key={k} onClick={()=>setTags(a=>a.includes(k)?a.filter(x=>x!==k):[...a,k])} className={`rounded-full px-4 py-2 text-sm ${tags.includes(k)?"bg-navy text-white":"bg-chip text-navy"}`}>{t(k)}</button>)}</div><label className="mt-5 block text-sm font-medium text-navy">{t("review.comment")}</label><textarea value={comment} onChange={e=>setComment(e.target.value.slice(0,300))} maxLength={300} className="mt-2 min-h-28 w-full rounded-input border border-border p-3 text-main outline-blue"/><button onClick={()=>stars?router.push("/activity"):setError(true)} className="mt-5 min-h-touch w-full rounded-full bg-orange font-semibold text-navy">{t("common.submit")}</button><button onClick={()=>setReport(true)} className="mt-3 min-h-touch w-full text-sm text-blue">{t("review.report")}</button></section></main><ReportSheet open={report} onClose={()=>setReport(false)} onSubmit={()=>setReport(false)}/></CustomerShell>;
+}

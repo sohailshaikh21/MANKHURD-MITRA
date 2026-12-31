@@ -1,0 +1,16 @@
+"use client";
+import { useMemo,useState } from "react";
+import { Search,X } from "lucide-react";
+import CustomerShell from "@/components/layout/CustomerShell";
+import { useT } from "@/components/layout/LanguageProvider";
+import WorkerCard from "@/components/features/WorkerCard";
+import CategoryTile from "@/components/features/CategoryTile";
+import { categories,mockWorkers } from "@/components/features/mock-customer-data";
+export default function SearchPage() {
+ const {t}=useT();const [query,setQuery]=useState("");const [recent,setRecent]=useState(["Leaking tap","Gate welding","Electric repair"]);
+ const results=useMemo(()=>{const q=query.toLowerCase().trim();if(!q)return [];return mockWorkers.filter(w=>w.name.toLowerCase().includes(q)||w.category.includes(q)||w.locality.includes(q)||q.includes(w.category.replace("-"," ")))},[query]);
+ return <CustomerShell><main className="mx-auto max-w-6xl px-4 py-6"><div className="flex min-h-14 items-center gap-3 rounded-card border border-border bg-card px-4 shadow-soft"><Search size={20} className="text-helper"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("home.search")} className="min-w-0 flex-1 bg-transparent text-main outline-none"/></div>
+ {!query&&<><section className="mt-6"><div className="flex justify-between"><h2 className="font-semibold text-navy">{t("search.recent")}</h2><button onClick={()=>setRecent([])} className="text-sm text-blue">{t("search.clearAll")}</button></div>{recent.map(r=><div key={r} className="flex min-h-11 items-center justify-between border-b border-border text-sm text-main"><button onClick={()=>setQuery(r)}>{r}</button><button aria-label={r} onClick={()=>setRecent(a=>a.filter(x=>x!==r))}><X size={16}/></button></div>)}</section><section className="mt-6"><h2 className="font-semibold text-navy">{t("search.suggestions")}</h2><div className="mt-3 flex flex-wrap gap-2">{["search.s1","search.s2","search.s3"].map(k=><button key={k} onClick={()=>setQuery(t(k))} className="rounded-full bg-chip px-4 py-2 text-sm text-navy">{t(k)}</button>)}</div></section></>}
+ {!!query&&<><p className="mt-5 text-sm text-helper">{t("results.found",{n:results.length})}</p>{results.length?<div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">{results.map(w=><WorkerCard key={w.id} worker={w}/>)}</div>:<><p className="mt-5 text-helper">{t("search.none")}</p><div className="mt-4 grid grid-cols-5 gap-2">{categories.slice(0,10).map((c,i)=><CategoryTile key={c} slug={c} index={i}/>)}</div></>}</>}
+ </main></CustomerShell>;
+}

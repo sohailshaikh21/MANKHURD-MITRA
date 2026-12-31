@@ -19,35 +19,35 @@ function AppIcon({ className = "h-16 w-16" }: { className?: string }) {
       role="img"
       aria-label="Mankhurd Mitra logo"
     >
-      {/* Navy rounded-square badge */}
-      <rect x="0" y="0" width="100" height="100" rx="26" fill="#0F305D" />
+      {/* Navy rounded-square badge (#0A2A6B exact token) */}
+      <rect x="0" y="0" width="100" height="100" rx="26" fill="#0A2A6B" />
 
-      {/* Broad plump orange heart-pin */}
+      {/* Plump orange heart-pin shape (#FFA31A exact token) */}
       <path
-        d="M50 86.5C50 86.5 18.5 62 18.5 41.2C18.5 26 29.6 17.2 42.6 17.2C46.4 17.2 48.6 18.5 50 20.4C51.4 18.5 53.6 17.2 57.4 17.2C70.4 17.2 81.5 26 81.5 41.2C81.5 62 50 86.5 50 86.5Z"
+        d="M50 86.5C50 86.5 18 62 18 41C18 25.5 29.4 16.5 42.8 16.5C46.5 16.5 48.6 17.8 50 19.6C51.4 17.8 53.5 16.5 57.2 16.5C70.6 16.5 82 25.5 82 41C82 62 50 86.5 50 86.5Z"
         fill="#FFA31A"
       />
 
       <g clipPath="url(#mmPinClip)">
-        {/* Left person: smooth solid white silhouette */}
-        <circle cx="38" cy="41" r="9.6" fill="#FFFFFF" />
+        {/* Left person: clean solid white silhouette (no dark outline) */}
+        <circle cx="37.8" cy="41.2" r="9.8" fill="#FFFFFF" />
         <path
-          d="M20.5 65C21.5 54 28.2 49.2 38 49.2C45.8 49.2 51.6 52.4 54 59V66H20.5V65Z"
+          d="M20 65C21.2 53.8 28 49 37.8 49C45.8 49 51.8 52.5 54 59.5V66H20V65Z"
           fill="#FFFFFF"
         />
 
-        {/* Right person (worker): white body with navy outline + strap */}
+        {/* Right person (worker): crisp white shoulders with navy outline & overall strap */}
         <path
-          d="M44 65C45.3 54.4 52 50 61.5 50C71 50 77.6 54.4 79 65V66H44V65Z"
+          d="M44.2 65C45.5 54.5 52.2 50 61.5 50C70.8 50 77.5 54.5 78.8 65V66H44.2V65Z"
           fill="#FFFFFF"
-          stroke="#0F305D"
-          strokeWidth="2.5"
+          stroke="#0A2A6B"
+          strokeWidth="2.1"
           strokeLinejoin="round"
         />
         <path
-          d="M51.4 53L56.5 64.5"
-          stroke="#0F305D"
-          strokeWidth="2.8"
+          d="M51.4 53.2L56.2 64.5"
+          stroke="#0A2A6B"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
 
@@ -57,42 +57,42 @@ function AppIcon({ className = "h-16 w-16" }: { className?: string }) {
           cy="41.2"
           r="10.2"
           fill="#FFFFFF"
-          stroke="#0F305D"
-          strokeWidth="2.5"
+          stroke="#0A2A6B"
+          strokeWidth="2.1"
         />
-        {/* Two crisp dot eyes */}
-        <circle cx="57.9" cy="42.4" r="1.75" fill="#0F305D" />
-        <circle cx="65.1" cy="42.4" r="1.75" fill="#0F305D" />
+        {/* Two minimal navy dot eyes */}
+        <circle cx="57.9" cy="42.5" r="1.7" fill="#0A2A6B" />
+        <circle cx="65.1" cy="42.5" r="1.7" fill="#0A2A6B" />
       </g>
 
-      {/* Yellow hard hat dome */}
+      {/* Worker yellow hard hat (#FFC83D) with curved crown, ridge & brim */}
       <path
-        d="M49.2 35.8C49.2 27.6 54.6 22.8 61.5 22.8C68.4 22.8 73.8 27.6 73.8 35.8H49.2Z"
-        fill="#FFD414"
-        stroke="#0F305D"
-        strokeWidth="2.3"
+        d="M49 35.6C49 27.2 54.5 22.4 61.5 22.4C68.5 22.4 74 27.2 74 35.6H49Z"
+        fill="#FFD22E"
+        stroke="#0A2A6B"
+        strokeWidth="1.9"
         strokeLinejoin="round"
       />
-      {/* Top ridge */}
+      {/* Top center ridge */}
       <path
-        d="M58.5 21.2C58.5 20.1 59.4 19.6 61.5 19.6C63.6 19.6 64.5 20.1 64.5 21.2V27.8H58.5V21.2Z"
-        fill="#FFE44D"
-        stroke="#0F305D"
-        strokeWidth="2.1"
+        d="M58.6 20.9C58.6 19.9 59.5 19.4 61.5 19.4C63.5 19.4 64.4 19.9 64.4 20.9V27.6H58.6V20.9Z"
+        fill="#FFE252"
+        stroke="#0A2A6B"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      {/* Curved brim */}
+      {/* Hat brim */}
       <path
-        d="M46.2 36H76.8C78 36 78.8 36.9 78.5 38.1C78.2 39.2 77.3 39.8 76 39.8H47C45.7 39.8 44.8 39.2 44.5 38.1C44.2 36.9 45 36 46.2 36Z"
+        d="M45.8 35.7H77.2C78.4 35.7 79.1 36.6 78.8 37.8C78.5 38.9 77.6 39.5 76.2 39.5H46.8C45.4 39.5 44.5 38.9 44.2 37.8C43.9 36.6 44.6 35.7 45.8 35.7Z"
         fill="#FFC83D"
-        stroke="#0F305D"
-        strokeWidth="2.2"
+        stroke="#0A2A6B"
+        strokeWidth="1.9"
         strokeLinejoin="round"
       />
 
       <defs>
         <clipPath id="mmPinClip">
-          <path d="M50 86.5C50 86.5 18.5 62 18.5 41.2C18.5 26 29.6 17.2 42.6 17.2C46.4 17.2 48.6 18.5 50 20.4C51.4 18.5 53.6 17.2 57.4 17.2C70.4 17.2 81.5 26 81.5 41.2C81.5 62 50 86.5 50 86.5Z" />
+          <path d="M50 86.5C50 86.5 18 62 18 41C18 25.5 29.4 16.5 42.8 16.5C46.5 16.5 48.6 17.8 50 19.6C51.4 17.8 53.5 16.5 57.2 16.5C70.6 16.5 82 25.5 82 41C82 62 50 86.5 50 86.5Z" />
         </clipPath>
       </defs>
     </svg>
@@ -418,7 +418,7 @@ export default function AuthShell({
             className={`w-full ${contentMaxWidth} ${
               cardlessOnDesktop
                 ? ""
-                : "md:rounded-card md:bg-card md:p-8 md:shadow-soft lg:p-9"
+                : "md:rounded-card md:border-[1.5px] md:border-border md:bg-card md:p-8 md:shadow-soft lg:p-9"
             } ${cardClassName}`}
           >
             {children}

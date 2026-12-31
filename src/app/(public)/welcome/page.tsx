@@ -85,7 +85,7 @@ export default function WelcomePage() {
               </p>
             </div>
             <Link href="/language" className="w-full">
-              <Button fullWidth className="h-[56px] text-[18px] font-semibold">
+              <Button fullWidth className="h-[52px] text-[18px] font-semibold md:h-[54px]">
                 {t("common.getStarted")}
               </Button>
             </Link>

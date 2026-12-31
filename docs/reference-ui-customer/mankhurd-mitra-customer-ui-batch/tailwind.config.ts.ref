@@ -1,0 +1,11 @@
+import type { Config } from "tailwindcss";
+const config: Config = {
+ content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+ theme: { extend: {
+  colors: { navy:"#0A2A6B", blue:"#0A5BDD", orange:"#FFA31A", yellow:"#FFC83D", green:"#1DAA5C", "green-light":"#DDF5E7", red:"#D93036", "red-dark":"#A50E15", amber:"#F5A400", "amber-light":"#FFF1CC", card:"#FFFFFF", border:"#BFD3F2", helper:"#5B6B8C", main:"#1A1F25", chip:"#E3EEFC" },
+  borderRadius: { card:"16px", input:"14px", sheet:"24px" },
+  boxShadow: { soft:"0 4px 16px rgba(10,42,107,0.08)" },
+  minHeight: { touch:"48px" }
+ }}, plugins: []
+};
+export default config;

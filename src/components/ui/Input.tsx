@@ -30,14 +30,14 @@ export default function Input({
         </label>
       )}
       <div
-        className={`flex min-h-[56px] items-center overflow-hidden rounded-[18px] border-[1.5px] bg-white shadow-[0_2px_10px_rgba(10,42,107,0.06)] transition ${
+        className={`flex min-h-[52px] items-center overflow-hidden rounded-input border-[1.5px] bg-card shadow-[0_2px_10px_rgba(10,42,107,0.06)] transition ${
           error
             ? "border-red focus-within:ring-2 focus-within:ring-red/30"
-            : "border-navy focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/25"
+            : "border-border focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/25"
         } ${containerClassName}`}
       >
         {prefix && (
-          <span className="flex min-h-[56px] shrink-0 items-center gap-2 border-r border-navy/35 bg-chip px-4 text-[18px] font-bold text-navy">
+          <span className="flex min-h-[52px] shrink-0 items-center gap-2 border-r border-border bg-chip px-4 text-[18px] font-bold text-navy">
             {icon}
             {prefix}
           </span>

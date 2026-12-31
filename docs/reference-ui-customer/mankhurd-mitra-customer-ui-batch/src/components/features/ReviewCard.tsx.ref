@@ -1,0 +1,11 @@
+"use client";
+import Image from "next/image";
+import { Star } from "lucide-react";
+export default function ReviewCard({name,comment,rating,photo}:{name:string;comment:string;rating:number;photo?:string}) {
+ return <article className="rounded-card border border-border bg-card p-4">
+  <div className="flex items-center gap-3">
+   <div className="relative h-10 w-10 overflow-hidden rounded-full bg-chip">{photo && <Image src={photo} alt="" fill sizes="40px" className="object-cover"/>}</div>
+   <div className="min-w-0 flex-1"><p className="font-semibold text-navy">{name}</p><div className="flex gap-0.5 text-amber">{Array.from({length:5},(_,i)=><Star key={i} size={14} className={i<rating?"fill-amber":""}/>)}</div></div>
+  </div><p className="mt-3 text-sm leading-6 text-main">{comment}</p>
+ </article>;
+}
