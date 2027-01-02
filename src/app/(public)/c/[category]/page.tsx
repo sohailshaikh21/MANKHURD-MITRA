@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -14,31 +14,70 @@ import {
 import CustomerShell from "@/components/layout/CustomerShell";
 import { useT } from "@/components/layout/LanguageProvider";
 import WorkerCard from "@/components/features/WorkerCard";
-import FilterSheet, {
-  type Filters,
-} from "@/components/features/FilterSheet";
+import FilterSheet, { type Filters } from "@/components/features/FilterSheet";
 import LocalityPicker from "@/components/features/LocalityPicker";
 import SortMenu, { type SortMode } from "@/components/features/SortMenu";
+import ErrorState from "@/components/ui/ErrorState";
+import Skeleton from "@/components/ui/Skeleton";
+import { createClient } from "@/lib/supabase/client";
 import {
   categories,
-  mockWorkers,
+  type Worker,
+  type LaunchCategory,
+  type LaunchLocality,
 } from "@/components/features/mock-customer-data";
 
 const PAGE_SIZE = 12;
+
+type PublicWorkerRow = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  category_slug: string | null;
+  home_locality_slug: string | null;
+  experience_years: number | null;
+  rating: number | string | null;
+  rating_count: number | null;
+  available_now: boolean | null;
+  status: string | null;
+  verified: boolean | null;
+  about: string | null;
+};
+
+function mapRowToWorker(
+  row: PublicWorkerRow,
+  photoUrl: (p: string | null | undefined) => string | undefined
+): Worker {
+  return {
+    id: String(row.id),
+    name: row.name ?? "",
+    category: (row.category_slug ?? "other") as LaunchCategory,
+    locality: (row.home_locality_slug ?? "mankhurd-east") as LaunchLocality,
+    years: Number(row.experience_years ?? 0),
+    rating: Number(row.rating ?? 0),
+    ratingCount: Number(row.rating_count ?? 0),
+    available: !!row.available_now,
+    availableNow: !!row.available_now,
+    verified: !!row.verified,
+    status: (row.status as Worker["status"]) ?? "approved",
+    photo: photoUrl(row.photo),
+    about: row.about ?? "",
+  };
+}
 
 export default function CategoryResultsPage() {
   const t = useT();
   const params = useParams<{ category: string }>();
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
 
   const category = categories.includes(
     params.category as (typeof categories)[number]
   )
-    ? params.category
+    ? (params.category as (typeof categories)[number])
     : "other";
 
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [filters, setFilters] = useState<Filters>({
     locality: "all-mankhurd",
     available: false,
@@ -47,30 +86,87 @@ export default function CategoryResultsPage() {
   });
   const [sort, setSort] = useState<SortMode>("best");
 
-  const results = useMemo(() => {
-    return mockWorkers
-      .filter(
-        (w) =>
-          (category === "other" || w.category === category) &&
-          (filters.locality === "all-mankhurd" ||
-            w.locality === filters.locality) &&
-          (!filters.available || w.available) &&
-          (!filters.rating4 || (w.ratingCount >= 3 && w.rating >= 4)) &&
-          (!filters.exp5 || w.years >= 5)
-      )
-      .sort((a, b) => {
-        if (sort === "rating") return b.rating - a.rating;
-        if (sort === "experience") return b.years - a.years;
-        // Best match: available first, then rating, then experience
-        return (
-          Number(b.available) - Number(a.available) ||
-          b.rating - a.rating ||
-          b.years - a.years
-        );
-      });
-  }, [category, filters, sort]);
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState(false);
 
-  const displayed = results.slice(0, visibleCount);
+  const reqIdRef = useRef(0);
+
+  const getPhotoUrl = useCallback(
+    (path: string | null | undefined) => {
+      if (!path) return undefined;
+      if (path.startsWith("http") || path.startsWith("/")) return path;
+      const { data } = supabase.storage.from("profile-photos").getPublicUrl(path);
+      return data.publicUrl || undefined;
+    },
+    [supabase]
+  );
+
+  const callSearchRpc = useCallback(
+    async (pageNum: number) => {
+      const { data, error: rpcError } = await supabase.rpc("search_workers", {
+        p_category: category,
+        p_locality:
+          filters.locality === "all-mankhurd" ? null : filters.locality,
+        p_available_today: filters.available,
+        p_min_rating: filters.rating4 ? 4 : null,
+        p_min_exp: filters.exp5 ? 5 : null,
+        p_sort: sort,
+        p_page: pageNum,
+      });
+      if (rpcError) return { ok: false as const };
+      const rows = ((data ?? []) as PublicWorkerRow[]).map((r) =>
+        mapRowToWorker(r, getPhotoUrl)
+      );
+      return { ok: true as const, rows };
+    },
+    [supabase, category, filters, sort, getPhotoUrl]
+  );
+
+  const loadFirstPage = useCallback(async () => {
+    const myId = ++reqIdRef.current;
+    setLoading(true);
+    setError(false);
+    setWorkers([]);
+    setPage(1);
+    setHasMore(false);
+
+    const res = await callSearchRpc(1);
+    if (myId !== reqIdRef.current) return;
+
+    if (!res.ok) {
+      setError(true);
+      setLoading(false);
+      return;
+    }
+    setWorkers(res.rows);
+    setHasMore(res.rows.length === PAGE_SIZE);
+    setLoading(false);
+  }, [callSearchRpc]);
+
+  // Refetch page 1 whenever category, filters, or sort change
+  useEffect(() => {
+    loadFirstPage();
+  }, [loadFirstPage]);
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    const nextPage = page + 1;
+    const res = await callSearchRpc(nextPage);
+    setLoadingMore(false);
+    if (!res.ok) {
+      setError(true);
+      return;
+    }
+    setWorkers((prev) => [...prev, ...res.rows]);
+    setPage(nextPage);
+    setHasMore(res.rows.length === PAGE_SIZE);
+  };
+
   const clearFilters = () =>
     setFilters({
       locality: "all-mankhurd",
@@ -153,13 +249,15 @@ export default function CategoryResultsPage() {
 
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-[14px] font-bold text-navy">
-            {t("results.found", { n: results.length })}
+            {loading
+              ? t("common.loading")
+              : t("results.found", { n: workers.length })}
           </p>
           <SortMenu value={sort} onChange={setSort} />
         </div>
       </div>
 
-      {/* Desktop P3 layout matching C-02_desktop.png (left 260px filter sidebar + right results) */}
+      {/* Desktop P3 layout */}
       <div className="md:grid md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-6">
         <aside className="hidden overflow-hidden rounded-card border-[1.5px] border-border bg-card shadow-soft md:block">
           <div className="flex items-center gap-2.5 bg-navy px-4 py-4 text-white">
@@ -243,7 +341,7 @@ export default function CategoryResultsPage() {
 
             <button
               type="button"
-              onClick={() => setVisibleCount(PAGE_SIZE)}
+              onClick={loadFirstPage}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-bold text-navy shadow-soft transition hover:brightness-95"
             >
               <Search size={16} />
@@ -259,13 +357,30 @@ export default function CategoryResultsPage() {
                 {t(`category.${category}`)}
               </h1>
               <p className="mt-1 text-[16px] font-semibold text-helper">
-                {t("results.found", { n: results.length })}
+                {loading
+                  ? t("common.loading")
+                  : t("results.found", { n: workers.length })}
               </p>
             </div>
             <SortMenu value={sort} onChange={setSort} />
           </div>
 
-          {results.length === 0 ? (
+          {loading ? (
+            <>
+              <div className="grid grid-cols-2 gap-2.5 md:hidden">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-[300px] rounded-card" />
+                ))}
+              </div>
+              <div className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-[190px] rounded-card" />
+                ))}
+              </div>
+            </>
+          ) : error ? (
+            <ErrorState title={t("err.generic")} onRetry={loadFirstPage} />
+          ) : workers.length === 0 ? (
             <div className="rounded-card border border-border bg-card px-6 py-12 text-center shadow-soft">
               <p className="text-[15px] font-medium text-main">
                 {t("results.empty")}
@@ -282,7 +397,7 @@ export default function CategoryResultsPage() {
             <>
               {/* Mobile 2-col grid */}
               <div className="grid grid-cols-2 gap-2.5 md:hidden">
-                {displayed.map((w) => (
+                {workers.map((w) => (
                   <WorkerCard
                     key={w.id}
                     worker={w}
@@ -295,7 +410,7 @@ export default function CategoryResultsPage() {
 
               {/* Desktop 3-col grid */}
               <div className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3">
-                {displayed.map((w) => (
+                {workers.map((w) => (
                   <WorkerCard
                     key={w.id}
                     worker={w}
@@ -306,14 +421,17 @@ export default function CategoryResultsPage() {
                 ))}
               </div>
 
-              {results.length > visibleCount && (
+              {hasMore && (
                 <div className="mt-6 flex justify-center">
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                    className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-blue bg-card px-7 text-sm font-bold text-blue hover:bg-chip"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-blue bg-card px-7 text-sm font-bold text-blue hover:bg-chip disabled:opacity-45"
                   >
-                    {t("results.loadMore")}
+                    {loadingMore
+                      ? t("common.loading")
+                      : t("results.loadMore")}
                   </button>
                 </div>
               )}

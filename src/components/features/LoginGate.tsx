@@ -1,30 +1,56 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { useT } from "@/components/layout/LanguageProvider";
+import { sendOtp } from "@/lib/otp-actions";
 
 export default function LoginGate({
   open,
   onClose,
-  onSend,
+  workerId,
+  channel,
 }: {
   open: boolean;
   onClose: () => void;
-  onSend: (phone: string) => void;
+  workerId: string;
+  channel: "call" | "whatsapp";
 }) {
   const t = useT();
+  const router = useRouter();
   const [phone, setPhone] = useState("");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   if (!open) return null;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (/^[6-9]\d{9}$/.test(phone)) {
-      onSend(phone);
-    } else {
-      setError(true);
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setError(t("err.phone"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await sendOtp(phone);
+      if (!res.ok) {
+        setError(t(res.error));
+        setBusy(false);
+        return;
+      }
+      try {
+        sessionStorage.setItem("mm_phone", phone);
+        sessionStorage.setItem(
+          "mm_pending_contact",
+          JSON.stringify({ workerId, channel })
+        );
+      } catch {}
+      router.push("/login/otp");
+    } catch {
+      setError(t("err.generic"));
+      setBusy(false);
     }
   };
 
@@ -42,7 +68,6 @@ export default function LoginGate({
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border md:hidden" />
 
-        {/* Blue shield icon matching C-05.png */}
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-chip text-navy">
           <ShieldCheck size={34} className="fill-navy text-white" />
         </div>
@@ -71,7 +96,7 @@ export default function LoginGate({
               value={phone}
               onChange={(e) => {
                 setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
-                if (error) setError(false);
+                if (error) setError(null);
               }}
               className="min-w-0 flex-1 bg-transparent px-3.5 text-base text-main outline-none placeholder:text-helper"
             />
@@ -79,15 +104,16 @@ export default function LoginGate({
 
           {error && (
             <p role="alert" className="text-sm font-medium text-red">
-              {t("err.phone")}
+              {error}
             </p>
           )}
 
           <button
             type="submit"
-            className="min-h-touch w-full rounded-full bg-orange text-base font-bold text-navy shadow-soft transition hover:brightness-95"
+            disabled={busy}
+            className="min-h-touch w-full rounded-full bg-orange text-base font-bold text-navy shadow-soft transition hover:brightness-95 disabled:opacity-45"
           >
-            {t("login.send")}
+            {busy ? t("common.loading") : t("login.send")}
           </button>
 
           <button

@@ -1,25 +1,91 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Clock, Flame, Search, Star, Wrench, X, Zap } from "lucide-react";
 import CustomerShell from "@/components/layout/CustomerShell";
 import { useT } from "@/components/layout/LanguageProvider";
 import WorkerCard from "@/components/features/WorkerCard";
 import CategoryTile from "@/components/features/CategoryTile";
+import Skeleton from "@/components/ui/Skeleton";
+import ErrorState from "@/components/ui/ErrorState";
+import { createClient } from "@/lib/supabase/client";
 import {
   categories,
-  mockWorkers,
+  type Worker,
+  type LaunchCategory,
+  type LaunchLocality,
 } from "@/components/features/mock-customer-data";
 
+const RECENT_KEY = "mm_recent_searches";
+const MAX_RECENT = 5;
+
+type PublicWorkerRow = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  category_slug: string | null;
+  home_locality_slug: string | null;
+  experience_years: number | null;
+  rating: number | string | null;
+  rating_count: number | null;
+  available_now: boolean | null;
+  status: string | null;
+  verified: boolean | null;
+  about: string | null;
+};
+
+function mapRow(
+  row: PublicWorkerRow,
+  photoUrl: (p: string | null | undefined) => string | undefined
+): Worker {
+  return {
+    id: String(row.id),
+    name: row.name ?? "",
+    category: (row.category_slug ?? "other") as LaunchCategory,
+    locality: (row.home_locality_slug ?? "mankhurd-east") as LaunchLocality,
+    years: Number(row.experience_years ?? 0),
+    rating: Number(row.rating ?? 0),
+    ratingCount: Number(row.rating_count ?? 0),
+    available: !!row.available_now,
+    availableNow: !!row.available_now,
+    verified: !!row.verified,
+    status: (row.status as Worker["status"]) ?? "approved",
+    photo: photoUrl(row.photo),
+    about: row.about ?? "",
+  };
+}
+
 export default function SearchPage() {
+  return (
+    <Suspense
+      fallback={
+        <CustomerShell>
+          <div className="space-y-3">
+            <Skeleton className="h-12 rounded-full" />
+            <Skeleton className="h-28 rounded-card" />
+          </div>
+        </CustomerShell>
+      }
+    >
+      <SearchContent />
+    </Suspense>
+  );
+}
+
+function SearchContent() {
   const t = useT();
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [recent, setRecent] = useState<string[]>([
-    t("category.plumber"),
-    t("category.electrician"),
-  ]);
+  const searchParams = useSearchParams();
+  const supabase = useMemo(() => createClient(), []);
+
+  const initialQ = searchParams.get("q") ?? "";
+
+  const [query, setQuery] = useState(initialQ);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [allWorkers, setAllWorkers] = useState<Worker[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const suggestions = [
     { key: "search.s1", icon: Wrench },
@@ -27,10 +93,72 @@ export default function SearchPage() {
     { key: "search.s3", icon: Zap },
   ] as const;
 
+  const getPhotoUrl = useCallback(
+    (path: string | null | undefined) => {
+      if (!path) return undefined;
+      if (path.startsWith("http") || path.startsWith("/")) return path;
+      const { data } = supabase.storage
+        .from("profile-photos")
+        .getPublicUrl(path);
+      return data.publicUrl || undefined;
+    },
+    [supabase]
+  );
+
+  // Load recent searches from localStorage (fallback to defaults)
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(RECENT_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length > 0) {
+          setRecent(arr.slice(0, MAX_RECENT));
+          return;
+        }
+      }
+    } catch {}
+    setRecent([t("category.plumber"), t("category.electrician")]);
+  }, [t]);
+
+  const persistRecent = (arr: string[]) => {
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(arr));
+    } catch {}
+  };
+
+  // Fetch all public workers once
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
+      setError(false);
+      try {
+        const { data, error: qError } = await supabase
+          .from("public_workers")
+          .select("*")
+          .limit(200);
+        if (qError) throw qError;
+        if (!alive) return;
+        const rows = ((data ?? []) as PublicWorkerRow[]).map((r) =>
+          mapRow(r, getPhotoUrl)
+        );
+        setAllWorkers(rows);
+      } catch {
+        if (alive) setError(true);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [supabase, getPhotoUrl]);
+
+  // Client-side filter (fast for a small hyperlocal marketplace)
   const results = useMemo(() => {
     const q = query.toLowerCase().trim();
-    if (!q) return mockWorkers.filter((w) => w.available).slice(0, 6);
-    return mockWorkers.filter((w) => {
+    if (!q) return allWorkers.filter((w) => w.available).slice(0, 6);
+    return allWorkers.filter((w) => {
       const catLabel = t(`category.${w.category}`).toLowerCase();
       const locLabel = t(`locality.${w.locality}`).toLowerCase();
       return (
@@ -42,13 +170,23 @@ export default function SearchPage() {
         w.about.toLowerCase().includes(q)
       );
     });
-  }, [query, t]);
+  }, [query, allWorkers, t]);
 
   const runSearch = (val: string) => {
     setQuery(val);
     const clean = val.trim();
-    if (clean && !recent.includes(clean)) {
-      setRecent((prev) => [clean, ...prev].slice(0, 5));
+    if (clean) {
+      setRecent((prev) => {
+        const next = [
+          clean,
+          ...prev.filter((x) => x.toLowerCase() !== clean.toLowerCase()),
+        ].slice(0, MAX_RECENT);
+        persistRecent(next);
+        return next;
+      });
+      router.replace(`/search?q=${encodeURIComponent(clean)}`);
+    } else {
+      router.replace("/search");
     }
   };
 
@@ -60,6 +198,12 @@ export default function SearchPage() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              runSearch(query);
+            }
+          }}
           placeholder={t("home.search")}
           aria-label={t("home.search")}
           className="min-w-0 flex-1 bg-transparent text-[15px] text-main outline-none placeholder:text-helper"
@@ -76,7 +220,7 @@ export default function SearchPage() {
         )}
       </div>
 
-      {/* Responsive P3 layout: mobile stacked, desktop left recent/suggestions + right results */}
+      {/* Responsive P3 layout */}
       <div className="md:grid md:grid-cols-[280px_1fr] md:items-start md:gap-6">
         <div className="space-y-5">
           {recent.length > 0 && (
@@ -88,7 +232,12 @@ export default function SearchPage() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setRecent([])}
+                  onClick={() => {
+                    setRecent([]);
+                    try {
+                      window.localStorage.removeItem(RECENT_KEY);
+                    } catch {}
+                  }}
                   className="text-[13px] font-semibold text-blue hover:underline"
                 >
                   {t("search.clearAll")}
@@ -112,7 +261,11 @@ export default function SearchPage() {
                       type="button"
                       aria-label={r}
                       onClick={() =>
-                        setRecent((prev) => prev.filter((x) => x !== r))
+                        setRecent((prev) => {
+                          const next = prev.filter((x) => x !== r);
+                          persistRecent(next);
+                          return next;
+                        })
                       }
                       className="rounded-full p-1 text-helper hover:bg-chip"
                     >
@@ -147,10 +300,43 @@ export default function SearchPage() {
 
         <section className="mt-6 min-w-0 md:mt-0">
           <p className="mb-3 text-[14px] font-semibold text-helper">
-            {t("results.found", { n: results.length })}
+            {loading
+              ? t("common.loading")
+              : t("results.found", { n: results.length })}
           </p>
 
-          {results.length === 0 ? (
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-28 rounded-card" />
+              <Skeleton className="h-28 rounded-card" />
+            </div>
+          ) : error ? (
+            <ErrorState
+              title={t("err.generic")}
+              onRetry={() => {
+                // trigger re-fetch by toggling state — simplest
+                setLoading(true);
+                setError(false);
+                (async () => {
+                  try {
+                    const { data, error: qError } = await supabase
+                      .from("public_workers")
+                      .select("*")
+                      .limit(200);
+                    if (qError) throw qError;
+                    const rows = ((data ?? []) as PublicWorkerRow[]).map((r) =>
+                      mapRow(r, getPhotoUrl)
+                    );
+                    setAllWorkers(rows);
+                  } catch {
+                    setError(true);
+                  } finally {
+                    setLoading(false);
+                  }
+                })();
+              }}
+            />
+          ) : results.length === 0 ? (
             <div className="space-y-4">
               <div className="rounded-card border border-border bg-card p-6 text-center shadow-soft">
                 <p className="text-[15px] font-medium text-helper">
@@ -165,7 +351,7 @@ export default function SearchPage() {
             </div>
           ) : (
             <>
-              {/* Mobile: compact row cards matching C-03.png */}
+              {/* Mobile: compact row cards */}
               <div className="space-y-3 md:hidden">
                 {results.map((w) => (
                   <WorkerCard

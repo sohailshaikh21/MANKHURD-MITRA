@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronDown, MapPin } from "lucide-react";
 import { useT } from "@/components/layout/LanguageProvider";
+import { createClient } from "@/lib/supabase/client";
 import { launchLocalities } from "./mock-customer-data";
 
 export default function LocalityPicker({
@@ -18,7 +19,31 @@ export default function LocalityPicker({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const options = ["all-mankhurd", ...launchLocalities];
+  const [localities, setLocalities] = useState<string[]>([...launchLocalities]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("localities")
+          .select("slug")
+          .eq("is_active", true)
+          .order("sort_order");
+        if (alive && !error && data && data.length > 0) {
+          setLocalities(data.map((l) => l.slug as string));
+        }
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const options = ["all-mankhurd", ...localities];
   const label = (v: string) =>
     v === "all-mankhurd" ? t("home.allMankhurd") : t(`locality.${v}`);
 

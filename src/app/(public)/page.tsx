@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -13,25 +13,161 @@ import LocalityPicker from "@/components/features/LocalityPicker";
 import Skeleton from "@/components/ui/Skeleton";
 import ErrorState from "@/components/ui/ErrorState";
 import { BrandLogo, BottomWaveBar } from "@/components/layout/AuthShell";
+import { createClient } from "@/lib/supabase/client";
 import {
-  categories,
-  mockWorkers,
+  type Worker,
+  type LaunchCategory,
+  type LaunchLocality,
 } from "@/components/features/mock-customer-data";
+
+const MAX_AVAILABLE = 6;
+
+type CategoryRow = {
+  slug: string;
+  name_en: string;
+  name_hi: string;
+  sort_order: number;
+};
+
+type PublicWorkerRow = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  category_slug: string | null;
+  home_locality_slug: string | null;
+  experience_years: number | null;
+  rating: number | string | null;
+  rating_count: number | null;
+  available_now: boolean | null;
+  status: string | null;
+  verified: boolean | null;
+  about: string | null;
+};
+
+function mapRowToWorker(
+  row: PublicWorkerRow,
+  photoUrl: (p: string | null | undefined) => string | undefined
+): Worker {
+  return {
+    id: String(row.id),
+    name: row.name ?? "",
+    category: (row.category_slug ?? "other") as LaunchCategory,
+    locality: (row.home_locality_slug ?? "mankhurd-east") as LaunchLocality,
+    years: Number(row.experience_years ?? 0),
+    rating: Number(row.rating ?? 0),
+    ratingCount: Number(row.rating_count ?? 0),
+    available: !!row.available_now,
+    availableNow: !!row.available_now,
+    verified: !!row.verified,
+    status: (row.status as Worker["status"]) ?? "approved",
+    photo: photoUrl(row.photo),
+    about: row.about ?? "",
+  };
+}
 
 export default function CustomerHomePage() {
   const t = useT();
   const router = useRouter();
-  const [locality, setLocality] = useState("all-mankhurd");
-  const [query, setQuery] = useState("");
-  const [uiState, setUiState] = useState<"ready" | "loading" | "empty" | "error">("ready");
+  const supabase = useMemo(() => createClient(), []);
 
-  const availableWorkers = useMemo(() => {
-    return mockWorkers.filter(
-      (w) =>
-        w.available &&
-        (locality === "all-mankhurd" || w.locality === locality)
-    );
-  }, [locality]);
+  const [locality, setLocalityState] = useState("all-mankhurd");
+  const [query, setQuery] = useState("");
+
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [catLoading, setCatLoading] = useState(true);
+  const [catError, setCatError] = useState(false);
+
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [workersLoading, setWorkersLoading] = useState(true);
+  const [workersError, setWorkersError] = useState(false);
+
+  const reqIdRef = useRef(0);
+
+  // Remember locality choice from localStorage
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("mm_locality");
+      if (saved) setLocalityState(saved);
+    } catch {}
+  }, []);
+
+  const setLocality = useCallback((v: string) => {
+    setLocalityState(v);
+    try {
+      if (v === "all-mankhurd") window.localStorage.removeItem("mm_locality");
+      else window.localStorage.setItem("mm_locality", v);
+    } catch {}
+  }, []);
+
+  const getPhotoUrl = useCallback(
+    (path: string | null | undefined) => {
+      if (!path) return undefined;
+      if (path.startsWith("http") || path.startsWith("/")) return path;
+      const { data } = supabase.storage
+        .from("profile-photos")
+        .getPublicUrl(path);
+      return data.publicUrl || undefined;
+    },
+    [supabase]
+  );
+
+  // Categories from DB
+  const loadCategories = useCallback(async () => {
+    setCatLoading(true);
+    setCatError(false);
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("slug,name_en,name_hi,sort_order")
+        .eq("is_active", true)
+        .order("sort_order");
+      if (error) throw error;
+      const rows = ((data ?? []) as CategoryRow[])
+        .filter((c) => c.slug !== "other")
+        .slice(0, 10);
+      setCategories(rows);
+    } catch {
+      setCatError(true);
+    } finally {
+      setCatLoading(false);
+    }
+  }, [supabase]);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
+  // Available today workers from RPC
+  const loadWorkers = useCallback(async () => {
+    const myId = ++reqIdRef.current;
+    setWorkersLoading(true);
+    setWorkersError(false);
+    try {
+      const { data, error } = await supabase.rpc("search_workers", {
+        p_category: null,
+        p_locality: locality === "all-mankhurd" ? null : locality,
+        p_available_today: true,
+        p_min_rating: null,
+        p_min_exp: null,
+        p_sort: "best",
+        p_page: 1,
+      });
+      if (error) throw error;
+      if (myId !== reqIdRef.current) return;
+      const rows = ((data ?? []) as PublicWorkerRow[])
+        .slice(0, MAX_AVAILABLE)
+        .map((r) => mapRowToWorker(r, getPhotoUrl));
+      setWorkers(rows);
+    } catch {
+      if (myId === reqIdRef.current) setWorkersError(true);
+    } finally {
+      if (myId === reqIdRef.current) setWorkersLoading(false);
+    }
+  }, [supabase, locality, getPhotoUrl]);
+
+  useEffect(() => {
+    loadWorkers();
+  }, [loadWorkers]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,19 +186,15 @@ export default function CustomerHomePage() {
         }
       `}</style>
 
-      {/* Mobile greeting + locality chip (Navbar already shows EN/HI pill) */}
+      {/* Mobile greeting + locality chip */}
       <div className="mb-3 flex items-center justify-between gap-2 md:hidden">
         <p className="text-[19px] font-bold leading-tight text-navy">
           {t("home.hello")}
         </p>
-        <LocalityPicker
-          value={locality}
-          onChange={setLocality}
-          compact
-        />
+        <LocalityPicker value={locality} onChange={setLocality} compact />
       </div>
 
-      {/* Desktop hero search strip with crisp Mankhurd metro skyline + orange/navy wave */}
+      {/* Desktop hero search strip */}
       <section className="relative mb-6 hidden overflow-hidden rounded-card border-[1.5px] border-border bg-card shadow-soft md:block">
         <div className="relative h-[196px] w-full lg:h-[224px]">
           <Image
@@ -103,7 +235,7 @@ export default function CustomerHomePage() {
         </div>
       </section>
 
-      {/* Mobile search bar (matches C-01.png) */}
+      {/* Mobile search bar */}
       <form
         onSubmit={handleSearch}
         className="mb-4 flex min-h-12 items-center gap-2.5 rounded-full border-[1.5px] border-navy/70 bg-card px-4 shadow-soft md:hidden"
@@ -118,24 +250,33 @@ export default function CustomerHomePage() {
         />
       </form>
 
-      {/* 10 Category tiles — 5 per row (2 rows) */}
+      {/* 10 Category tiles */}
       <section aria-label={t("home.search")}>
-        {uiState === "loading" ? (
+        {catLoading ? (
           <div className="grid grid-cols-5 gap-2 md:gap-4">
             {Array.from({ length: 10 }).map((_, i) => (
               <Skeleton key={i} className="h-[84px] rounded-card md:h-[104px]" />
             ))}
           </div>
+        ) : catError || categories.length === 0 ? (
+          <ErrorState
+            title={t("err.generic")}
+            onRetry={loadCategories}
+          />
         ) : (
           <div className="grid grid-cols-5 gap-2 md:gap-4">
-            {categories.slice(0, 10).map((slug, idx) => (
-              <CategoryTile key={slug} slug={slug} index={idx} />
+            {categories.map((cat, idx) => (
+              <CategoryTile
+                key={cat.slug}
+                slug={cat.slug as LaunchCategory}
+                index={idx}
+              />
             ))}
           </div>
         )}
       </section>
 
-      {/* Available today section */}
+      {/* Available today */}
       <section className="mt-6 md:mt-8">
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 text-[20px] font-bold text-navy md:text-[24px]">
@@ -154,18 +295,15 @@ export default function CustomerHomePage() {
           </Link>
         </div>
 
-        {uiState === "loading" ? (
+        {workersLoading ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-[146px] rounded-card" />
             ))}
           </div>
-        ) : uiState === "error" ? (
-          <ErrorState
-            title={t("err.generic")}
-            onRetry={() => setUiState("ready")}
-          />
-        ) : uiState === "empty" || availableWorkers.length === 0 ? (
+        ) : workersError ? (
+          <ErrorState title={t("err.generic")} onRetry={loadWorkers} />
+        ) : workers.length === 0 ? (
           <div className="rounded-card border border-border bg-card px-6 py-10 text-center shadow-soft">
             <p className="text-[15px] font-medium text-helper">
               {t("home.empty")}
@@ -173,16 +311,16 @@ export default function CustomerHomePage() {
           </div>
         ) : (
           <>
-            {/* Mobile: 2 compact cards in one row matching C-01.png */}
+            {/* Mobile: 2 compact cards */}
             <div className="grid grid-cols-2 gap-2.5 md:hidden">
-              {availableWorkers.slice(0, 2).map((w) => (
+              {workers.slice(0, 2).map((w) => (
                 <WorkerCard key={w.id} worker={w} variant="home-mini" />
               ))}
             </div>
 
-            {/* Desktop: 4 cards in one row matching C-01_desktop.png */}
+            {/* Desktop: 4 cards in a row */}
             <div className="hidden grid-cols-4 gap-4 md:grid">
-              {availableWorkers.slice(0, 4).map((w) => (
+              {workers.slice(0, 4).map((w) => (
                 <WorkerCard
                   key={w.id}
                   worker={w}
@@ -196,7 +334,7 @@ export default function CustomerHomePage() {
         )}
       </section>
 
-      {/* Mobile skyline + wave footer flush right above BottomNav (matches C-01.png) */}
+      {/* Mobile skyline footer */}
       <div className="relative -mx-4 -mb-10 mt-6 overflow-hidden md:hidden">
         <div className="relative aspect-[16/6.2] w-full">
           <Image
@@ -217,7 +355,7 @@ export default function CustomerHomePage() {
         <BottomWaveBar className="relative z-10 -mt-7 h-11" />
       </div>
 
-      {/* Desktop navy footer bar matching C-01_desktop.png */}
+      {/* Desktop navy footer */}
       <footer className="mt-10 hidden rounded-card bg-navy px-7 py-5 text-white md:flex md:items-center md:justify-between">
         <div className="flex items-center gap-5">
           <BrandLogo compact inverted />
